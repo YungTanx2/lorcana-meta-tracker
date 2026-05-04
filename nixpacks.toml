@@ -1,0 +1,40 @@
+[phases.setup]
+nixPkgs = [
+  "nodejs_22",
+  "chromium",
+  "nss",
+  "nspr",
+  "atk",
+  "cups",
+  "libdrm",
+  "libxkbcommon",
+  "mesa",
+  "expat",
+  "xorg.libX11",
+  "xorg.libXcomposite",
+  "xorg.libXdamage",
+  "xorg.libXext",
+  "xorg.libXfixes",
+  "xorg.libXrandr",
+  "libgbm",
+  "pango",
+  "cairo",
+  "glib",
+  "dbus",
+  "at-spi2-atk",
+  "at-spi2-core",
+  "alsa-lib",
+]
+
+[phases.build]
+cmds = [
+  "npm ci",
+  "PLAYWRIGHT_BROWSERS_PATH=/ms-playwright npx playwright install chromium",
+  "npm run build",
+]
+
+[start]
+cmd = "node dist/server.js"
+
+[variables]
+PLAYWRIGHT_BROWSERS_PATH = "/ms-playwright"

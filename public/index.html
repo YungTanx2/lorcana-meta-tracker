@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lorcana Meta Tracker</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --border: #2a2d3a;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --accent: #6366f1;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --ink-amber: #f59e0b;
+      --ink-amethyst: #a855f7;
+      --ink-emerald: #10b981;
+      --ink-ruby: #ef4444;
+      --ink-sapphire: #3b82f6;
+      --ink-steel: #94a3b8;
+    }
+
+    body { background: var(--bg); color: var(--text); font-family: system-ui, sans-serif; font-size: 14px; }
+
+    header {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    header h1 { font-size: 18px; font-weight: 700; }
+    header h1 span { color: var(--accent); }
+
+    .status-bar { font-size: 12px; color: var(--muted); }
+
+    .tabs {
+      display: flex;
+      gap: 2px;
+      padding: 12px 24px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tab {
+      padding: 8px 16px;
+      cursor: pointer;
+      border-radius: 6px 6px 0 0;
+      color: var(--muted);
+      font-weight: 500;
+      border: 1px solid transparent;
+      border-bottom: none;
+      transition: color 0.15s;
+    }
+
+    .tab.active {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+      border-bottom-color: var(--surface);
+      margin-bottom: -1px;
+    }
+
+    .tab:hover:not(.active) { color: var(--text); }
+
+    .panel { display: none; padding: 20px 24px; }
+    .panel.active { display: block; }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .search {
+      flex: 1;
+      min-width: 180px;
+      max-width: 320px;
+      padding: 7px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    .search:focus { outline: none; border-color: var(--accent); }
+
+    .sort-btn {
+      padding: 7px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 12px;
+      transition: all 0.15s;
+    }
+
+    .sort-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .refresh-btn {
+      padding: 7px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 12px;
+      margin-left: auto;
+    }
+
+    .refresh-btn:hover { border-color: var(--accent); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th {
+      text-align: left;
+      padding: 8px 10px;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    th:hover { color: var(--text); }
+    th.sorted { color: var(--accent); }
+
+    td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tr:hover td { background: var(--surface); }
+
+    .card-name { font-weight: 500; max-width: 220px; }
+    .price { color: var(--amber); font-weight: 500; }
+    .pct { font-variant-numeric: tabular-nums; }
+
+    .delta-pos { color: var(--green); font-weight: 600; }
+    .delta-neg { color: var(--red); }
+    .delta-flat { color: var(--muted); }
+
+    .ink-badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #fff;
+    }
+
+    .loading { text-align: center; padding: 60px; color: var(--muted); }
+    .empty { text-align: center; padding: 40px; color: var(--muted); font-size: 13px; }
+
+    /* Archetype view */
+    .archetype-group {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+
+    .archetype-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      cursor: pointer;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .archetype-header h3 { font-size: 15px; font-weight: 600; }
+
+    .archetype-counts { font-size: 12px; color: var(--muted); margin-left: auto; }
+
+    .archetype-body { overflow: hidden; }
+    .archetype-body.collapsed { display: none; }
+
+    .legend {
+      display: flex;
+      gap: 20px;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .legend span { display: flex; align-items: center; gap: 4px; }
+    .legend-t { color: var(--accent); font-weight: 700; }
+    .legend-c { color: var(--amber); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Lorcana <span>Meta</span> Tracker</h1>
+    <div class="status-bar" id="statusBar">Loading…</div>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="cards">Cards</div>
+    <div class="tab" data-tab="archetypes">Archetypes</div>
+  </div>
+
+  <div class="panel active" id="panel-cards">
+    <div class="toolbar">
+      <input class="search" id="cardSearch" placeholder="Search card name…" />
+      <button class="sort-btn active" id="sortTDelta">▲ Tournament Trend</button>
+      <button class="sort-btn" id="sortCDelta">▲ Community Hype</button>
+      <button class="sort-btn" id="sortTCur">▲ Tournament %</button>
+      <button class="sort-btn" id="sortCCur">▲ Community %</button>
+      <button class="refresh-btn" id="refreshBtn">↻ Refresh Data</button>
+    </div>
+    <div class="legend">
+      <span><span class="legend-t">T</span> = Tournament (TopDeck.gg top-cut)</span>
+      <span><span class="legend-c">C</span> = Community (Dreamborn.ink popular decks)</span>
+    </div>
+    <div id="cardsContainer"><div class="loading">Loading card data…</div></div>
+  </div>
+
+  <div class="panel" id="panel-archetypes">
+    <div id="archetypesContainer"><div class="loading">Loading archetype data…</div></div>
+  </div>
+
+  <script>
+    const INK_COLORS = {
+      Amber: '#f59e0b', Amethyst: '#a855f7', Emerald: '#10b981',
+      Ruby: '#ef4444', Sapphire: '#3b82f6', Steel: '#94a3b8',
+    };
+
+    function inkBadge(ink) {
+      const color = INK_COLORS[ink] ?? '#64748b';
+      return `<span class="ink-badge" style="background:${color}">${ink}</span>`;
+    }
+
+    function pct(v) { return `${(v * 100).toFixed(1)}%`; }
+    function deltaClass(d) {
+      if (d > 0.02) return 'delta-pos';
+      if (d < -0.02) return 'delta-neg';
+      return 'delta-flat';
+    }
+    function deltaStr(d) {
+      const s = (d * 100).toFixed(1);
+      return d > 0 ? `+${s}%` : `${s}%`;
+    }
+    function price(v) { return v > 0 ? `$${v.toFixed(2)}` : '—'; }
+
+    // Tabs
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById(`panel-${tab.dataset.tab}`).classList.add('active');
+      });
+    });
+
+    // Cards tab
+    let allCards = [];
+    let sortKey = 'tDelta';
+    let searchTerm = '';
+
+    async function loadCards() {
+      const res = await fetch('/api/cards');
+      allCards = await res.json();
+      renderCards();
+    }
+
+    function sortCards(cards) {
+      return [...cards].sort((a, b) => {
+        if (sortKey === 'tDelta') return b.tournament.delta - a.tournament.delta;
+        if (sortKey === 'cDelta') return b.community.delta - a.community.delta;
+        if (sortKey === 'tCur') return b.tournament.current - a.tournament.current;
+        if (sortKey === 'cCur') return b.community.current - a.community.current;
+        return 0;
+      });
+    }
+
+    function renderCards() {
+      const filtered = allCards.filter(c =>
+        !searchTerm || c.name.toLowerCase().includes(searchTerm)
+      );
+      const sorted = sortCards(filtered);
+
+      if (sorted.length === 0) {
+        document.getElementById('cardsContainer').innerHTML = '<div class="empty">No cards found.</div>';
+        return;
+      }
+
+      const rows = sorted.map(c => {
+        const inks = (c.inkColors ?? []).map(inkBadge).join(' ');
+        return `<tr>
+          <td class="card-name">${c.name}</td>
+          <td>${inks}</td>
+          <td class="price">${price(c.marketPrice)}</td>
+          <td class="pct">${pct(c.tournament.current)}</td>
+          <td class="pct ${deltaClass(c.tournament.delta)}">${deltaStr(c.tournament.delta)}</td>
+          <td class="pct">${c.tournament.totalDecks > 0 ? `${c.tournament.deckCount}/${c.tournament.totalDecks}` : '—'}</td>
+          <td class="pct">${pct(c.community.current)}</td>
+          <td class="pct ${deltaClass(c.community.delta)}">${deltaStr(c.community.delta)}</td>
+          <td class="pct">${c.community.totalDecks > 0 ? `${c.community.deckCount}/${c.community.totalDecks}` : '—'}</td>
+        </tr>`;
+      }).join('');
+
+      document.getElementById('cardsContainer').innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Card</th>
+              <th>Ink</th>
+              <th>Price</th>
+              <th class="legend-t">T %</th>
+              <th class="legend-t">T Δ (7d)</th>
+              <th class="legend-t">T Decks</th>
+              <th class="legend-c">C %</th>
+              <th class="legend-c">C Δ (7d)</th>
+              <th class="legend-c">C Decks</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>`;
+    }
+
+    document.getElementById('cardSearch').addEventListener('input', e => {
+      searchTerm = e.target.value.toLowerCase();
+      renderCards();
+    });
+
+    function setSortBtn(key) {
+      sortKey = key;
+      document.querySelectorAll('.sort-btn').forEach(b => b.classList.remove('active'));
+      const btnMap = { tDelta: 'sortTDelta', cDelta: 'sortCDelta', tCur: 'sortTCur', cCur: 'sortCCur' };
+      document.getElementById(btnMap[key]).classList.add('active');
+      renderCards();
+    }
+
+    document.getElementById('sortTDelta').addEventListener('click', () => setSortBtn('tDelta'));
+    document.getElementById('sortCDelta').addEventListener('click', () => setSortBtn('cDelta'));
+    document.getElementById('sortTCur').addEventListener('click', () => setSortBtn('tCur'));
+    document.getElementById('sortCCur').addEventListener('click', () => setSortBtn('cCur'));
+
+    document.getElementById('refreshBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('refreshBtn');
+      btn.textContent = '↻ Refreshing…';
+      btn.disabled = true;
+      await fetch('/api/refresh', { method: 'POST' });
+      setTimeout(async () => {
+        await loadCards();
+        await loadArchetypes();
+        await loadStatus();
+        btn.textContent = '↻ Refresh Data';
+        btn.disabled = false;
+      }, 3000);
+    });
+
+    // Archetypes tab
+    async function loadArchetypes() {
+      const res = await fetch('/api/archetypes');
+      const archetypes = await res.json();
+
+      if (!archetypes.length) {
+        document.getElementById('archetypesContainer').innerHTML = '<div class="empty">No archetype data yet. Try refreshing.</div>';
+        return;
+      }
+
+      const html = archetypes.map(arch => {
+        const inks = (arch.inks ?? []).map(inkBadge).join(' ') || '<span class="ink-badge" style="background:#64748b">Unknown</span>';
+        const rows = arch.topCards.map(c => `
+          <tr>
+            <td class="card-name">${c.name}</td>
+            <td class="pct legend-t">${pct(c.inclusionTournament)}</td>
+            <td class="pct legend-c">${pct(c.inclusionCommunity)}</td>
+            <td class="price">${price(c.marketPrice)}</td>
+          </tr>`).join('');
+
+        return `<div class="archetype-group">
+          <div class="archetype-header" onclick="this.nextElementSibling.classList.toggle('collapsed')">
+            <h3>${arch.archetype}</h3>
+            ${inks}
+            <div class="archetype-counts">
+              <span class="legend-t">${arch.deckCountTournament} tournament decks</span> ·
+              <span class="legend-c">${arch.deckCountCommunity} community decks</span>
+            </div>
+          </div>
+          <div class="archetype-body">
+            <table>
+              <thead>
+                <tr>
+                  <th>Card</th>
+                  <th class="legend-t">T Inclusion</th>
+                  <th class="legend-c">C Inclusion</th>
+                  <th>Price</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        </div>`;
+      }).join('');
+
+      document.getElementById('archetypesContainer').innerHTML = html;
+    }
+
+    async function loadStatus() {
+      try {
+        const res = await fetch('/api/status');
+        const s = await res.json();
+        document.getElementById('statusBar').textContent =
+          `${s.meleeTournaments} tournaments · ${s.dreambornDecks} community decks · ${s.cachedCards} cards tracked`;
+      } catch { /* silent */ }
+    }
+
+    // Init
+    loadCards();
+    loadArchetypes();
+    loadStatus();
+  </script>
+</body>
+</html>
